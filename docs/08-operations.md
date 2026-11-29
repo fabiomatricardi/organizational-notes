@@ -106,6 +106,25 @@ npm.cmd run studio      # live editor, to change timing
 - `video/tools/build_audio.py` measures every clip against its beat and fails if a line would overlap the next one. Shorten the line, or widen `TIMING` in `script.ts`.
 - The 35 MP3s (0.8 MB) are committed, so a render works offline; re-run `npm.cmd run audio` only after changing the words.
 - No API key and no account: Edge TTS is the same Read Aloud service the Edge browser uses. The script calls `uvx --from edge-tts`, and falls back to `python -m edge_tts` when uv is absent.
+
+## Back-filling the log from paper
+
+**Import first, register second.** History imports in one pass; the open register needs a person's judgement, so the sheet deliberately leaves owners blank where the paper did not settle them.
+
+```powershell
+.venv\Scripts\python.exe tools\make_backfill_sheet.py    # starter sheet -> C:\myAI\export\
+.venv\Scripts\python.exe tools\preview_import.py C:\myAI\export\<file>.xlsx   # dry run on a copy
+```
+
+Then **Settings → Database → Import Excel**. The importer reads the `ACTIVITYLOG` sheet only, and skips any row whose *timestamp* and *activity* both already exist — a second import of the same file is harmless. See [`06-data-model.md`](06-data-model.md) for the column list.
+
+After importing, in this order:
+
+1. **Follow-up → no owner** — set owner, next check and area. Blank-by-design rows are meant to surface here.
+2. **Log Timeline** — correct the provisional next-check dates.
+3. **Analysis → weekly** — only now, because the report is generated *from* the register. Generating it before the owners exist produces a report full of "no update".
+
+One caveat: `run-dev.bat` starts the backend **without auto-reload**. After editing anything under `backend/`, stop it (Ctrl+C) and start it again, or the change is invisible.
 - **Rendering uses the installed Chrome, not Remotion's download.** The corporate TLS proxy breaks the browser download (`unable to get local issuer certificate`); the npm scripts already pass `--browser-executable`.
 - `video/out/` is gitignored. Publish the MP4 as a release asset or copy it to a stick; do not commit it.
 - Fonts are Arial with a `Segoe UI Symbol` fallback, needed for `⇒`, `✓`, `✗`. After any font change, render one still before the full video.

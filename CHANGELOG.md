@@ -2,6 +2,21 @@
 
 All notable changes to this project. Dates are local (KST).
 
+## [1.4.3] — 2026-11-29
+
+### Added
+- **Excel import carries the register.** `owner`, `next_check` and `area` are now part of the `ACTIVITYLOG` import format. An 8-column file still imports exactly as before — the new columns default to empty.
+- **Double-import guard.** A row whose *timestamp* and *activity* both already exist is reported as a duplicate and skipped, so re-running an import cannot double the history.
+- `tools/make_backfill_sheet.py` — builds a starter sheet from transcribed paper (`ACTIVITYLOG` plus a `GAPS & TODO` sheet listing the days and fields deliberately left blank). Writes outside the repository by default.
+- `tools/preview_import.py` — dry-runs an import against a **copy** of the database and prints what would land, including rows that would arrive with no owner.
+
+### Changed
+- `docs/06-data-model.md` — the import/export column list, the backdating convention (16:30 when only the day is known), and the order of operations after an import.
+- `docs/08-operations.md` — a *Back-filling the log from paper* section, and the note that `run-dev.bat` runs the backend without auto-reload.
+
+### Notes
+- Imported rows arrive with `created_at` set to the import time; `timestamp` holds the real day. The audit columns are the import, never the event.
+
 ## [1.4.2] — 2026-11-25
 
 ### Added

@@ -158,6 +158,23 @@ The single source for "open" is `get_open_items()`. If a new view needs open ite
 - Backups: `data/backups/`. Manual copies are cheap; keep them outside the repository (the DB is gitignored).
 - `reference/personal_log.sample.db` is a frozen 302-entry copy for documentation and demos. Never write to it.
 
+## Excel import and export
+
+Both through **Settings → Database**. The sheet is called `ACTIVITYLOG`:
+
+| ID | timestamp | activity | type | Follow up | STATUS | REFERENCE ID | ETA | owner | next_check | area |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+- `timestamp` is "when it happened", not "when you typed it" — backdating is the whole point. When only the day is known, the importer and the back-fill sheets use **16:30**, the register time.
+- `owner`, `next_check` and `area` were added to the format. A file with only the first 8 columns still imports exactly as before; the extra columns default to empty.
+- Empty `activity` rows are skipped, not imported.
+- **No double import:** a row whose `timestamp` *and* `activity` already exist is reported as a duplicate and skipped, so a re-run is harmless.
+- The importer writes no `created_at` of the original day — audit columns are the import time, always.
+
+Always dry-run first: `.venv\Scripts\python.exe tools\preview_import.py <file.xlsx>` imports into a *copy* and prints what would land, including the rows that would arrive with no owner. It never touches the live database.
+
+`tools\make_backfill_sheet.py` builds a starter sheet from transcribed paper. It writes outside the repository by default, because the repository is public.
+
 ## Access from other tools
 
 - Read-only scripts: open the file directly, but use `mode=ro` URI and expect WAL. Or copy with the app closed.
