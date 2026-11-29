@@ -76,7 +76,7 @@ const suggest = (item) => {
     } else {
       base.activity = rest
     }
-  } else if (mark === '→') {
+  } else if (mark === '→' || mark === '>') {
     base.type = 'TODO'
     base.status = 'PENDING'
     base.owner = 'me'

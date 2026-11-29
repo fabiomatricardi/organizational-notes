@@ -27,6 +27,8 @@ The system separates those three jobs into four artefacts, each with one job.
 
 Marks: `•` fact · `→` my action · `⇒` their action + name + date · `?` waiting · `!` risk · `✓` closed · `@name` person.
 
+> **You never type the marks in the app** — every entry screen picks the type from a list. They live on paper and in Telegram captures, where the Inbox also accepts `=` for `⇒`, `>` for `→` and `*`/`-` for `•` on a US keyboard. See [`docs/02-legend-and-examples.md`](docs/02-legend-and-examples.md).
+
 > Acceptance test: **Friday 13:00, zero report bullets reconstructed from memory.**
 
 ## Quick start

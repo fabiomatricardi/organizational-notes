@@ -2,6 +2,19 @@
 
 All notable changes to this project. Dates are local (KST).
 
+## [1.4.4] — 2026-11-29
+
+### Added
+- **ASCII substitutes for the marks.** The Inbox triage already accepted `=` for `⇒` and `*`/`-` for `•`; it now also accepts `>` for `→`, so every mark is typeable on a US keyboard. `✓` needs no key: closing an item is a button, never a character.
+- `docs/02-legend-and-examples.md` — a *Typing the marks* section, with the substitute table and the reason the app does not need them at all (every entry screen picks the type from a list).
+
+### Changed
+- `docs/04-app-guide.md` — the Inbox triage list shows both glyph and ASCII forms.
+- `docs/print/02-legend-and-examples.pdf` rebuilt at 4 pages; the notes block is 11 ruled lines, reduced from 18 to make room for the new section without spilling onto a fifth page.
+
+### Notes
+- The marks are read in exactly one place: `frontend/src/components/Inbox.vue`, from the first character of a captured line. The backend never parses them — type and status are columns, not glyphs.
+
 ## [1.4.3] — 2026-11-29
 
 ### Added

@@ -1,7 +1,7 @@
 # 04 — App guide
 
 **Audience:** the operator (you).
-**Last updated:** 2026-11-20.
+**Last updated:** 2026-11-29.
 
 The app is a local web application: a FastAPI backend and a Vue 3 frontend, serving one user on `localhost`. No account, no sync, no cloud.
 
@@ -28,8 +28,8 @@ Log file: `personallog.log` at the project root. Database: `data/personal_log.db
 Everything captured from Telegram lands here: text, and photos with their caption. Nothing is parsed until you triage.
 
 1. Click an item. The line is pre-filled, and the mark suggests the type:
-   - `⇒ Name: …` → **TASK**, owner `Name`, status ASSIGNED
-   - `→ …` → **TODO**, owner `me`, status PENDING
+   - `⇒` or `= Name: …` → **TASK**, owner `Name`, status ASSIGNED
+   - `→` or `> …` → **TODO**, owner `me`, status PENDING
    - `? …` → **TODO**, status PENDING, follow-up `waiting: `
    - `•` / `-` / `*` → **LOG**
 2. Adjust: owner, area, next check, note. Convert.

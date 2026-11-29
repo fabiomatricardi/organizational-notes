@@ -17,6 +17,19 @@ Plus `@name` at the start when the line is about a person (a commitment, an ask,
 
 **Test for a good line:** a stranger reading it next Friday knows *who* does *what* by *when*. If not, rewrite it in five more seconds.
 
+### Typing the marks
+
+**On paper and on the phone the marks are the point** — no dropdowns exist there, and phone keyboards carry them on the symbols page. **In the app you never type them:** every entry screen picks the type from a list. The one place a mark is read is the **Inbox**, which pre-fills that list from the first character of a captured line — and it takes ASCII substitutes, so a US keyboard is never a blocker:
+
+| Mark | Meaning | Type it as |
+|---|---|---|
+| `⇒` | someone else owes it | `=` |
+| `→` | I owe it | `>` |
+| `•` | it happened | `*` or `-` |
+| `?` | waiting | `?` — already ASCII |
+
+So `= Khang: PTW FIR room — date TBC` captures as a **TASK** owned by *Khang*, mark stripped; `> review B-ITR — Mon 23.11 13:00` as a **TODO** owned by *me*. `✓` needs no key at all — closing an item is a button. For the glyphs on the desktop, `Win`+`.` opens the Windows symbol picker.
+
 ---
 
 ## Today's board (20.11) → the register

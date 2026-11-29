@@ -60,7 +60,7 @@ DOCS = [
         "deck": "Six marks, three real boards, and the anti-patterns that create ghosts.",
         "footer": "Legend and worked examples",
         "breaks": [],
-        "notes": 18,
+        "notes": 11,
     },
     {
         "key": "03",
