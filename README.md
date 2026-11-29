@@ -2,7 +2,7 @@
 
 A note-taking and follow-up system for an instrumentation & control discipline superintendent on an FLNG project under construction: **one A4 register on the desk, one printed kick-off grid, a Telegram inbox, and a local desktop app that keeps the register honest.**
 
-Status: **v1.4** — 2026-11-24. Single user, local SQLite, no cloud required.
+Status: **v1.4.3** — 2026-11-29. Single user, local SQLite, no cloud required.
 
 ---
 
@@ -51,7 +51,64 @@ Marks: `•` fact · `→` my action · `⇒` their action + name + date · `?` 
 | **Analysis** | weekly report in the Commissioning Manager's format, plus overdue / next steps / patterns |
 | **Chat** | ask questions over the log (BM25 retrieval, optional RAG) |
 | **Compaction** | AI duplicate detection and merge, with automatic backup |
-| **Settings** | port, LLM, Telegram, backup / restore / export |
+| **Settings** | port, LLM, Telegram, backup / restore / export / **Excel import** |
+
+### Excel import — back-filling from paper
+
+History can be typed in bulk. The **open register cannot**: an owner is a decision, not a data field, so the sheet deliberately leaves owners blank where the paper did not settle them and the app shows them as *no owner* until you do.
+
+```powershell
+# 1. dry run — imports into a COPY of the database, prints what would land
+.venv\Scripts\python.exe tools\preview_import.py C:\myAI\export\<file>.xlsx
+
+# 2. build a starter sheet from transcribed paper (optional)
+.venv\Scripts\python.exe tools\make_backfill_sheet.py
+
+# 3. the real import
+#    Settings -> Database -> Import Excel, pick the file
+```
+
+**Template — the `ACTIVITYLOG` sheet.** Columns are positional; the last three may be absent, in which case they import as empty.
+
+| # | Column | Content |
+|---|---|---|
+| 1 | `ID` | leave empty — the database assigns it |
+| 2 | `timestamp` | `2026-11-25 07:20:00` — **when it happened**, not when you typed it |
+| 3 | `activity` | the line; first line is the title. Empty cells are skipped |
+| 4 | `type` | `LOG` (it happened) · `TODO` (mine) · `TASK` (theirs) |
+| 5 | `Follow up` | human note; `waiting:` prefix for the `?` mark |
+| 6 | `STATUS` | `LOG` · `PENDING` · `ASSIGNED` · `ONGOING` · `COMPLETED` |
+| 7 | `REFERENCE ID` | parent entry, for threads |
+| 8 | `ETA` | the promised completion |
+| 9 | `owner` | **who owes it**. Never blank for an open item |
+| 10 | `next_check` | `YYYY-MM-DD`, the chase date |
+| 11 | `area` | `AIR` · `FIR` · `QIR` · `ICSS` · `PTW` · `LQ` |
+
+Marks map straight onto them: `•`/`!` → `LOG`/`LOG` · `→` → `TODO`/`PENDING`, owner `me` · `⇒` → `TASK`/`ASSIGNED`, owner is the name · `?` → `TODO`/`PENDING`, `follow_up` starts `waiting:` · `✓` → status `COMPLETED`.
+
+**Worked example** — three rows from the same day, one of each kind:
+
+| timestamp | activity | type | STATUS | owner | next_check | area |
+|---|---|---|---|---|---|---|
+| `2026-11-25 07:20` | `TODAY'S 3 — 08:30-09:00 HJ Lee; 10:30 AIR room walkdown` | LOG | LOG | | | |
+| `2026-11-25 07:20` | `HTRC power-up PTW` | TASK | ASSIGNED | Khang | 2026-11-27 | PTW |
+| `2026-11-25 16:30` | `EP dump SharePoint` | TODO | PENDING | *(blank — paper gave no owner)* | | |
+
+`activity` may hold several lines — the first is the title, the rest is the detail. Write the paper line without its mark; type and status carry that.
+
+**Procedure, in this order:**
+
+1. **Export first.** Settings → *Export Excel*, so you have the current rows to compare against.
+2. **Dry run** with `tools\preview_import.py`. It imports into a copy and prints the rows, the ones that would arrive with no owner, and the ones open with no date. The live database is never touched.
+3. **Import** in the app.
+4. **Fix the register, not the history.** Follow-up → *no owner* → set owner, next check, area. Then correct the provisional dates in Log Timeline.
+5. **Only now**: Analysis → weekly. The report is generated *from* the register; generating it before the owners exist produces a page of "no update".
+
+**Safety:** re-importing the same file is harmless — a row whose `timestamp` *and* `activity` both already exist is reported as a duplicate and skipped. Timestamps use **16:30** when only the day is known, the real hour when the paper gave one.
+
+Sheets are written outside the repository by default (`C:\myAI\export\`), because they hold project data and the repository is public.
+
+> **Backend edits do not appear in dev mode.** `run-dev.bat` starts uvicorn without auto-reload, so after changing anything under `backend/`, stop it (Ctrl+C) and start it again — otherwise the old importer answers.
 
 ## Repository map
 
@@ -60,7 +117,7 @@ backend/              FastAPI + SQLite (routers, services, schema, Telegram poll
 frontend/             Vue 3 + Vite (views, API client, styles)
 data/                 runtime data: personal_log.db, backups/, conversations/, inbox/ (gitignored)
 templates/            printable A4 sheets (html + pdf, plus the weekly pack)
-tools/                print renderer, weekly pack builder, CSS
+tools/                print renderer, weekly pack builder, CSS, Excel back-fill tools
 video/                the tutorial video: Remotion source, out/ gitignored
 learning/             photographs of the paper in use (local, only the index is tracked)
 reference/            personal_log.sample.db — a 302-entry sample, no live data
@@ -82,9 +139,9 @@ run-prod.bat          launch the built .exe
 | [`docs/03-first-two-weeks.md`](docs/03-first-two-weeks.md) | Setup and a day-by-day rollout, plus recovery rules |
 | [`docs/04-app-guide.md`](docs/04-app-guide.md) | Every screen, the 16:30 ritual, weekly report, handover |
 | [`docs/05-architecture.md`](docs/05-architecture.md) | Stack, modules, startup, Telegram poller, frozen vs dev |
-| [`docs/06-data-model.md`](docs/06-data-model.md) | Tables, columns, statuses, migrations, mark → row mapping |
+| [`docs/06-data-model.md`](docs/06-data-model.md) | Tables, columns, statuses, migrations, mark → row mapping, Excel import format |
 | [`docs/07-telegram-setup.md`](docs/07-telegram-setup.md) | BotFather to first captured line, in 10 minutes |
-| [`docs/08-operations.md`](docs/08-operations.md) | Run, build, backup, restore, publish, the video, troubleshoot |
+| [`docs/08-operations.md`](docs/08-operations.md) | Run, build, backup, restore, publish, back-fill the log, the video, troubleshoot |
 | [`docs/09-scaling-to-100.md`](docs/09-scaling-to-100.md) | What changes when the team is 100 |
 | [`docs/10-scenarios.md`](docs/10-scenarios.md) | The tutorial: six situations from one week, one per working day |
 | [`docs/decisions.md`](docs/decisions.md) | The six design decisions and what was rejected |
