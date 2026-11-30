@@ -2,6 +2,23 @@
 
 All notable changes to this project. Dates are local (KST).
 
+## [1.4.5] — 2026-11-30
+
+### Added
+- **`publish.bat` at the repository root** — one command (or a double-click) publishes the encrypted log to the public viewer: checkpoint the WAL, encrypt, commit, push. Replaces the old two-step routine (`copy` the database into the viewer folder, then run a `.bat` there).
+- `tools/publish.ps1` — the pipeline, moved here from the viewer repository. Resolves a Python interpreter that can import `cryptography` (the app venv cannot, the system Python can), prompts for the password **twice**, warns when the database was busy at checkpoint, and supports `-DbPath`, `-ViewerRepo` and `-DryRun`.
+- `tools/encrypt.py` — moved from the viewer repository, unchanged in behaviour. The wire format (`PLOG1`, PBKDF2-HMAC-SHA256 200 000, AES-256-GCM) is still the contract with the viewer's `js/crypto.js`.
+
+### Changed
+- **The plaintext copy step is gone.** `publish.ps1` reads `data/personal_log.db` directly by absolute path, so nothing is copied into the viewer folder any more — one less plaintext copy of the log, and one less thing to go stale. The old `copy` command also pointed at `personallog_rev3`, whose database is now older than this one.
+- The viewer repository (`fmat-log-viewer`) is **output only**: `scripts/` removed, `README.md` rewritten to point here for publishing and password rotation.
+- `docs/08-operations.md` — publishing rewritten around `publish.bat`, with the four steps and the shared-wire-format warning.
+- `README.md` — `publish.bat` in the repository map, `tools/` description, and the public-viewer note.
+
+### Notes
+- Verified end to end: a blob produced by `tools/encrypt.py` decrypts with the viewer's `js/crypto.js` algorithm to a **byte-identical** database (SHA-256 match), and a wrong password fails cleanly.
+- Every publish changes the blob even when the data has not changed, because the salt and IV are fresh each run. The "nothing changed" branch therefore almost never fires; that is expected, not a bug.
+
 ## [1.4.4] — 2026-11-29
 
 ### Added

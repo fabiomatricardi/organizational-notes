@@ -168,17 +168,36 @@ Restore: Settings → *Restore Database* (destructive) or copy the file over wit
 
 ## Publish the encrypted copy (GitHub Pages)
 
-Separate repository: `C:\myAI\20261007.personalDB_online` → <https://fabiomatricardi.github.io/fmat-log-viewer/>.
+The viewer is a **separate repository** — `C:\myAI\20261007.personalDB_online`, published as `fmat-log-viewer` → <https://fabiomatricardi.github.io/fmat-log-viewer/>. That repository is **output only**: it holds `index.html`, `js/`, `vendor/` and `data/log.enc`. The pipeline lives here.
 
 ```powershell
-cd C:\myAI\20261007.personalDB_online
-.\scripts\publish.ps1 -DbPath C:\myAI\fabio-notes\better_noteTaking\data\personal_log.db
+publish.bat                 # or double-click it
+publish.bat -DryRun         # encrypt into the viewer folder, commit nothing
 ```
 
-- The script asks for the encryption password (never stored), encrypts to `data/log.enc`, commits and pushes. Pages republishes in a few minutes.
-- The repository is public; **only the encrypted blob** is committed. The plaintext DB stays local.
-- Close the app or checkpoint the WAL first (see above), otherwise the published copy can be stale.
-- Do not rotate the encryption password without recording it: the published blob is unrecoverable without it.
+Four steps, all in one command:
+
+1. **Checkpoint the WAL.** In WAL mode the newest rows can still be in `personal_log.db-wal`; copied without checkpointing, the published blob silently misses them. The script warns if the database was busy — that means the app is open and you should close it and re-run.
+2. **Encrypt** `data/personal_log.db` → `<viewer>\data\log.enc`, AES-256-GCM.
+3. **Commit and push** that one file to the viewer repository.
+4. GitHub Pages republishes itself in a few minutes.
+
+- **The plaintext database is never copied and never committed.** `*.db` is gitignored in the viewer.
+- **The password is prompted for, twice, and never stored.** The double entry is deliberate: a typo produces a blob nobody can open.
+- Flags: `-DbPath` (default: this repository's database), `-ViewerRepo` (default: the path above), `-DryRun`.
+- Logic: `tools/publish.ps1`. Crypto: `tools/encrypt.py`. Wrapper: `publish.bat`.
+- Do not rotate the password without recording it: the published blob is unrecoverable without it.
+
+**The wire format is shared with the viewer.** `tools/encrypt.py` and the viewer's `js/crypto.js` must agree exactly — magic `PLOG1`, PBKDF2-HMAC-SHA256 at 200 000 iterations, AES-256-GCM, `salt(16) + iv(12)` in the header. Change one, change the other in the same commit, or every published copy stops opening.
+
+Changing the password:
+
+```powershell
+.venv\Scripts\python.exe tools\encrypt.py data\personal_log.db C:\myAI\20261007.personalDB_online\data\log.enc
+# enter the NEW password, then commit and push that file
+```
+
+(`encrypt.py` needs the `cryptography` package — the system Python has it, the app venv does not. `publish.ps1` resolves an interpreter that works; the direct call above may need `python` instead of `.venv\Scripts\python.exe`.)
 
 ## Upgrade procedure
 
