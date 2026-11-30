@@ -8,6 +8,7 @@ All notable changes to this project. Dates are local (KST).
 - **`publish.bat` at the repository root** — one command (or a double-click) publishes the encrypted log to the public viewer: checkpoint the WAL, encrypt, commit, push. Replaces the old two-step routine (`copy` the database into the viewer folder, then run a `.bat` there).
 - `tools/publish.ps1` — the pipeline, moved here from the viewer repository. Resolves a Python interpreter that can import `cryptography` (the app venv cannot, the system Python can), prompts for the password **twice**, warns when the database was busy at checkpoint, and supports `-DbPath`, `-ViewerRepo` and `-DryRun`.
 - `tools/encrypt.py` — moved from the viewer repository, unchanged in behaviour. The wire format (`PLOG1`, PBKDF2-HMAC-SHA256 200 000, AES-256-GCM) is still the contract with the viewer's `js/crypto.js`.
+- `tools/verify_blob.js` — runs the viewer's decryption against a published blob, so a broken crypto contract is a printed `FAILED` instead of a viewer that will not open. `node tools/verify_blob.js <blob> <password>`.
 
 ### Changed
 - **The plaintext copy step is gone.** `publish.ps1` reads `data/personal_log.db` directly by absolute path, so nothing is copied into the viewer folder any more — one less plaintext copy of the log, and one less thing to go stale. The old `copy` command also pointed at `personallog_rev3`, whose database is now older than this one.
