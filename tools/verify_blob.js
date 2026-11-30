@@ -6,7 +6,7 @@
  * (js/crypto.js) against a blob and says whether it opens.
  *
  *   node tools/verify_blob.js <blob> <password>
- *   node tools/verify_blob.js "C:\myAI\20261007.personalDB_online\data\log.enc" "<password>"
+ *   node tools/verify_blob.js viewer\data\log.enc "<password>"
  *
  * Exit code 0 = decrypts, 1 = does not. Needs Node 20+ (WebCrypto).
  */

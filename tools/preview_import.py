@@ -5,7 +5,7 @@ Copies data/personal_log.db to a scratch file, points the importer at it, and
 reports what would land. Use this before Settings -> Import Excel, so a
 wrong-column or double import is a printed report instead of a repair job.
 
-    .venv\Scripts\python.exe tools\preview_import.py C:\myAI\export\backfill-WK48-20261129.xlsx
+    .venv\Scripts\python.exe tools\preview_import.py data\export\backfill-20261130.xlsx
 
 Exit code: 0 if the sheet imported cleanly, 1 if any row errored.
 """

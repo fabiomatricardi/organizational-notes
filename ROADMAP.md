@@ -11,7 +11,7 @@ Ordered by value, not by ambition. Everything here is optional: the paper half w
 
 ## Next (4–8 weeks)
 
-- [ ] **Public viewer: Open register tab.** The viewer repo (`20261007.personalDB_online`) shows the timeline; add a tab that lists open items by owner, overdue first. This is what makes the encrypted copy useful from home.
+- [ ] **Public viewer: Open register tab.** The viewer (`viewer/`, published to GitHub Pages) shows the timeline; add a tab that lists open items by owner, overdue first. This is what makes the encrypted copy useful from home.
 - [ ] **Weekly report check.** Compare the generated report with the hand-written one for three Fridays; if a section is empty, the capture is empty.
 - [ ] **Publish script hardening.** Point `publish.ps1` at `data/personal_log.db` and checkpoint the WAL before encrypting.
 - [ ] **First handover by export.** Before the next 15-day rotation, generate the handover from Follow-up and hand it to the back-to-back.
