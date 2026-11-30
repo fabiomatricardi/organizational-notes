@@ -121,6 +121,8 @@ data/                 runtime data: personal_log.db, backups/, conversations/, i
 templates/            printable A4 sheets (html + pdf, plus the weekly pack)
 tools/                print renderer, weekly pack builder, CSS, Excel back-fill, publish (encrypt.py + publish.ps1)
 video/                the tutorial video: Remotion source, out/ gitignored
+viewer/               the public password-protected copy, deployed to GitHub Pages
+.github/workflows/    pages.yml — deploys viewer/ on push
 learning/             photographs of the paper in use (local, only the index is tracked)
 reference/            personal_log.sample.db — a 302-entry sample, no live data
 docs/                 the method, the app, the architecture, the operations manual
@@ -167,7 +169,7 @@ Black, white and grey only; A4; no dependencies. Rebuild after editing the Markd
 - **`data/personal_log.db`** — the only source of truth. SQLite, WAL mode. Gitignored.
 - **`config.json`** — holds LLM API keys and the Telegram bot token. Gitignored; `config.example.json` is committed.
 - **Backup** — Settings → *Backup Database*, and automatic backups in `data/backups/` before any AI merge.
-- **Public viewer** — separate repository (`fmat-log-viewer`, local folder `20261007.personalDB_online`) publishes an **encrypted** copy of the DB to GitHub Pages. The repo is public; the data is behind a password. The plaintext DB is never published. Publish with `publish.bat` — it checkpoints the WAL, encrypts, commits and pushes in one step.
+- **Public viewer** — the `viewer/` folder is published to GitHub Pages (<https://fabiomatricardi.github.io/organizational-notes/>) and holds only an **encrypted** copy of the DB. The repo is public; the data is behind a password. The plaintext DB is never published. Publish with `publish.bat` — it checkpoints the WAL, encrypts, verifies and pushes in one step; the workflow in `.github/workflows/pages.yml` deploys it.
 
 ## Stack
 

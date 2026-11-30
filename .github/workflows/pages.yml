@@ -1,0 +1,70 @@
+name: Publish viewer
+
+# Deploys the `viewer/` folder to GitHub Pages.
+#
+# Only runs when the viewer or its data change, so ordinary commits to the
+# application do not redeploy the site. `publish.bat` pushes viewer/data/log.enc,
+# which is what triggers it in normal use.
+#
+# One-time setup after the first push:
+#   Settings -> Pages -> Source: GitHub Actions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "viewer/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push supersedes one still in flight.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Refuse to publish a plaintext database
+        # The whole point is that only the ciphertext is public. Fail loudly
+        # rather than serve a *.db if one ever slips into the folder.
+        run: |
+          found=$(find viewer -maxdepth 3 \( -name '*.db' -o -name '*.db-wal' -o -name '*.db-shm' \) | head -n 5)
+          if [ -n "$found" ]; then
+            echo "Plaintext database found in viewer/ - refusing to publish:"
+            echo "$found"
+            exit 1
+          fi
+          echo "No plaintext database in viewer/ - good."
+
+      - name: Require the encrypted blob
+        run: |
+          if [ ! -f viewer/data/log.enc ]; then
+            echo "viewer/data/log.enc is missing - the site would open with nothing to decrypt."
+            exit 1
+          fi
+          ls -l viewer/data/log.enc
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: viewer
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

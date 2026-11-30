@@ -2,12 +2,12 @@
 Build the starter Excel sheet for back-filling the database from paper.
 
 Produces an ``ACTIVITYLOG`` sheet the app's importer reads (Settings ->
-Database -> Import Excel), plus two reference sheets. Written outside the
-repository by default, because it holds project data and the repository is
-public.
+Database -> Import Excel), plus two reference sheets. Written to
+``data/export/`` by default: inside the tree, but gitignored, because the sheet
+holds project data and the repository is public.
 
     .venv\\Scripts\\python.exe tools\\make_backfill_sheet.py
-    .venv\\Scripts\\python.exe tools\\make_backfill_sheet.py --out C:\\myAI\\export\\wk49.xlsx
+    .venv\\Scripts\\python.exe tools\\make_backfill_sheet.py --out data\\export\\wk49.xlsx
 
 Timestamp convention: when only the day is known, the timestamp is 16:30 --
 the register time. When the hour is known (kick-off at 07:20, a decision at
@@ -27,8 +27,9 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parent.parent
-# Outside the repository: the sheet holds project data and the repository is public.
-DEFAULT_OUT = ROOT.parents[1] / "export"
+# Inside the repository's data folder, which is gitignored -- the sheet holds
+# project data and the repository is public, but it never leaves the tree.
+DEFAULT_OUT = ROOT / "data" / "export"
 
 HEADERS = [
     "ID", "timestamp", "activity", "type", "Follow up", "STATUS",
@@ -290,8 +291,8 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=DEFAULT_OUT / f"backfill-WK48-{datetime.now():%Y%m%d}.xlsx",
-        help="where to write the workbook (outside the repository by default)",
+        default=DEFAULT_OUT / f"backfill-{datetime.now():%Y%m%d}.xlsx",
+        help="where to write the workbook (data/export/ by default, gitignored)",
     )
     args = parser.parse_args()
 

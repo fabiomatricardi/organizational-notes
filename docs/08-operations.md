@@ -168,44 +168,53 @@ Restore: Settings → *Restore Database* (destructive) or copy the file over wit
 
 ## Publish the encrypted copy (GitHub Pages)
 
-The viewer is a **separate repository** — `C:\myAI\20261007.personalDB_online`, published as `fmat-log-viewer` → <https://fabiomatricardi.github.io/fmat-log-viewer/>. That repository is **output only**: it holds `index.html`, `js/`, `vendor/` and `data/log.enc`. The pipeline lives here.
+Everything is in this repository. The site is the `viewer/` folder:
+
+```
+viewer/
+  index.html  css/  js/  vendor/     the static app
+  data/log.enc                       the encrypted database - the only data
+```
+
+→ <https://fabiomatricardi.github.io/organizational-notes/>
 
 ```powershell
 publish.bat                 # or double-click it
-publish.bat -DryRun         # encrypt into the viewer folder, commit nothing
+publish.bat -DryRun         # encrypt into viewer/, commit nothing
 ```
 
-Four steps, all in one command:
+Five steps, all in one command:
 
 1. **Checkpoint the WAL.** In WAL mode the newest rows can still be in `personal_log.db-wal`; copied without checkpointing, the published blob silently misses them. The script warns if the database was busy — that means the app is open and you should close it and re-run.
-2. **Encrypt** `data/personal_log.db` → `<viewer>\data\log.enc`, AES-256-GCM.
-3. **Commit and push** that one file to the viewer repository.
-4. GitHub Pages republishes itself in a few minutes.
+2. **Encrypt** `data/personal_log.db` → `viewer/data/log.enc`, AES-256-GCM.
+3. **Verify** the blob with the viewer's own algorithm (`tools/verify_blob.js`). If it does not open, the script stops **before** committing.
+4. **Commit and push that one file** to this repository.
+5. The **Pages workflow** (`.github/workflows/pages.yml`) deploys `viewer/` — a minute or two.
 
-- **The plaintext database is never copied and never committed.** `*.db` is gitignored in the viewer.
+- **The plaintext database is never copied and never committed.** `viewer/.gitignore` excludes `*.db`, and the workflow fails the build if one ever appears in the folder.
 - **The password is prompted for, twice, and never stored.** The double entry is deliberate: a typo produces a blob nobody can open.
-- Flags: `-DbPath` (default: this repository's database), `-ViewerRepo` (default: the path above), `-DryRun`.
+- Flags: `-DbPath` (default: `data/personal_log.db`), `-ViewerDir` (default: `viewer/`), `-DryRun`.
 - Logic: `tools/publish.ps1`. Crypto: `tools/encrypt.py`. Wrapper: `publish.bat`.
 - Do not rotate the password without recording it: the published blob is unrecoverable without it.
 
-**The wire format is shared with the viewer.** `tools/encrypt.py` and the viewer's `js/crypto.js` must agree exactly — magic `PLOG1`, PBKDF2-HMAC-SHA256 at 200 000 iterations, AES-256-GCM, `salt(16) + iv(12)` in the header. Change one, change the other in the same commit, or every published copy stops opening.
+**One-time setup:** the first push that touches `viewer/` runs the workflow, but Pages must be told to accept it once — **Settings → Pages → Source: GitHub Actions**. Until that is set, the deploy job fails with "Pages site not found".
 
-Because the two halves live in different repositories, check the result after any change to either:
+**The wire format is shared by two files.** `tools/encrypt.py` and `viewer/js/crypto.js` must agree exactly — magic `PLOG1`, PBKDF2-HMAC-SHA256 at 200 000 iterations, AES-256-GCM, `salt(16) + iv(12)` in the header. Change one, change the other in the same commit, or every published copy stops opening. `publish.bat` now verifies this on every run, so a drift is caught before it is pushed:
 
 ```powershell
-node tools\verify_blob.js C:\myAI\20261007.personalDB_online\data\log.enc "<password>"
+node tools\verify_blob.js viewer\data\log.enc "<password>"
 ```
 
-It runs the viewer's algorithm against the published blob and prints the decrypted size. `OK` means the published copy opens in a browser; `FAILED` means it does not, and you should not trust the last publish.
+`OK` means the published copy opens in a browser; `FAILED` means it does not, and you should not trust the last publish.
 
 Changing the password:
 
 ```powershell
-.venv\Scripts\python.exe tools\encrypt.py data\personal_log.db C:\myAI\20261007.personalDB_online\data\log.enc
+python tools\encrypt.py data\personal_log.db viewer\data\log.enc
 # enter the NEW password, then commit and push that file
 ```
 
-(`encrypt.py` needs the `cryptography` package — the system Python has it, the app venv does not. `publish.ps1` resolves an interpreter that works; the direct call above may need `python` instead of `.venv\Scripts\python.exe`.)
+(`encrypt.py` needs the `cryptography` package — the system Python has it, the app venv does not. `publish.ps1` resolves an interpreter that works; the direct call above therefore uses `python`.)
 
 ## Upgrade procedure
 

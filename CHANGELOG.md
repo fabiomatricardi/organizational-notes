@@ -2,6 +2,22 @@
 
 All notable changes to this project. Dates are local (KST).
 
+## [1.4.6] — 2026-11-30
+
+### Changed
+- **The public viewer now lives here**, in `viewer/` — `index.html`, `css/`, `js/`, `vendor/`, `README.md`, and `data/log.enc`. The separate `fmat-log-viewer` repository is no longer part of the workflow.
+- **Published by a workflow.** `.github/workflows/pages.yml` deploys `viewer/` to GitHub Pages on any push that touches it. It refuses to deploy if a plaintext `*.db` appears in the folder, or if `data/log.enc` is missing.
+- **New URL:** <https://fabiomatricardi.github.io/organizational-notes/> (was `/fmat-log-viewer/`).
+- `tools/publish.ps1` — `-ViewerRepo` became `-ViewerDir` (default `viewer/`). It finds the enclosing repository with `git rev-parse` and lets git resolve the pathspec, so it works against a clone or any folder layout. It now **verifies the blob** with `tools/verify_blob.js` and aborts before committing if it does not open.
+- `tools/make_backfill_sheet.py` — sheets are written to `data/export/` (inside the tree, gitignored) instead of `C:\myAI\export`.
+
+### Removed
+- Every hardcoded absolute path in code. The only one left was the `-ViewerRepo` default; the back-fill tool's output folder was the other.
+
+### Notes
+- Old blobs remain valid: the wire format did not change, so the `log.enc` copied in from the previous repository still opens with the same password until the first real publish replaces it.
+- The `fmat-log-viewer` GitHub repository still exists and still serves its old URL. Archive it once the new site is confirmed.
+
 ## [1.4.5] — 2026-11-30
 
 ### Added
