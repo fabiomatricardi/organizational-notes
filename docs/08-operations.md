@@ -190,6 +190,14 @@ Four steps, all in one command:
 
 **The wire format is shared with the viewer.** `tools/encrypt.py` and the viewer's `js/crypto.js` must agree exactly — magic `PLOG1`, PBKDF2-HMAC-SHA256 at 200 000 iterations, AES-256-GCM, `salt(16) + iv(12)` in the header. Change one, change the other in the same commit, or every published copy stops opening.
 
+Because the two halves live in different repositories, check the result after any change to either:
+
+```powershell
+node tools\verify_blob.js C:\myAI\20261007.personalDB_online\data\log.enc "<password>"
+```
+
+It runs the viewer's algorithm against the published blob and prints the decrypted size. `OK` means the published copy opens in a browser; `FAILED` means it does not, and you should not trust the last publish.
+
 Changing the password:
 
 ```powershell
