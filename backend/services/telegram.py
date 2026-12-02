@@ -13,13 +13,24 @@ import httpx
 
 from backend.database import get_data_dir, get_db
 from backend.services.config import load_config
+from backend.services.tls import verify_option
 
 logger = logging.getLogger("personallog.telegram")
 
-API_ROOT = "https://api.telegram.org"
+DEFAULT_API_ROOT = "https://api.telegram.org"
 
 _poller_task: asyncio.Task | None = None
 _stop_event: asyncio.Event | None = None
+
+
+def _api_root() -> str:
+    """Bot API base URL.
+
+    Normally the default. Pointed at a proxy (tools/telegram-proxy/) when the
+    corporate filter blocks api.telegram.org but lets a Worker through.
+    """
+    configured = (load_config().get("telegram", {}) or {}).get("api_root") or ""
+    return (configured.strip() or DEFAULT_API_ROOT).rstrip("/")
 
 
 async def _get_meta(key: str, default: str | None = None) -> str | None:
@@ -46,14 +57,26 @@ async def _set_meta(key: str, value: str):
 
 
 async def get_me(token: str) -> dict:
-    async with httpx.AsyncClient(timeout=20) as client:
-        response = await client.get(f"{API_ROOT}/bot{token}/getMe")
+    api_root = _api_root()
+    async with httpx.AsyncClient(timeout=20, verify=verify_option()) as client:
+        response = await client.get(f"{api_root}/bot{token}/getMe")
+        if response.status_code != 200 and "json" not in response.headers.get("content-type", ""):
+            # A corporate proxy answers with its own HTML page. "403" alone
+            # sends you looking at the bot token, which is usually not the
+            # problem -- the proxy is refusing the domain.
+            server = response.headers.get("server", "a proxy")
+            raise RuntimeError(
+                f"{server} answered HTTP {response.status_code} for {api_root} "
+                f"instead of Telegram -- the corporate proxy is probably blocking it"
+            )
         response.raise_for_status()
         return response.json().get("result", {})
 
 
-async def _download_photo(client: httpx.AsyncClient, token: str, file_id: str, message_id: int) -> str:
-    response = await client.get(f"{API_ROOT}/bot{token}/getFile", params={"file_id": file_id})
+async def _download_photo(
+    client: httpx.AsyncClient, api_root: str, token: str, file_id: str, message_id: int
+) -> str:
+    response = await client.get(f"{api_root}/bot{token}/getFile", params={"file_id": file_id})
     response.raise_for_status()
     remote_path = response.json()["result"]["file_path"]
     ext = os.path.splitext(remote_path)[1] or ".jpg"
@@ -62,13 +85,15 @@ async def _download_photo(client: httpx.AsyncClient, token: str, file_id: str, m
     destination = get_data_dir() / relative
     destination.parent.mkdir(parents=True, exist_ok=True)
 
-    download = await client.get(f"{API_ROOT}/file/bot{token}/{remote_path}")
+    download = await client.get(f"{api_root}/file/bot{token}/{remote_path}")
     download.raise_for_status()
     destination.write_bytes(download.content)
     return relative.replace("\\", "/")
 
 
-async def _handle_update(client: httpx.AsyncClient, token: str, update: dict, allowed: list):
+async def _handle_update(
+    client: httpx.AsyncClient, api_root: str, token: str, update: dict, allowed: list
+):
     message = update.get("message") or update.get("edited_message")
     if not message:
         return
@@ -87,7 +112,9 @@ async def _handle_update(client: httpx.AsyncClient, token: str, update: dict, al
     photos = message.get("photo") or []
     if photos:
         kind = "photo"
-        file_path = await _download_photo(client, token, photos[-1]["file_id"], message.get("message_id"))
+        file_path = await _download_photo(
+            client, api_root, token, photos[-1]["file_id"], message.get("message_id")
+        )
 
     if not text and not file_path:
         return
@@ -115,15 +142,16 @@ async def _run():
 
     allowed = config.get("allowed_chat_ids") or []
     poll_timeout = int(config.get("poll_timeout") or 25)
+    api_root = (config.get("api_root") or "").strip().rstrip("/") or DEFAULT_API_ROOT
     offset = int(await _get_meta("telegram_offset", "0") or 0)
 
     logger.info("Telegram polling started (timeout %ss)", poll_timeout)
 
-    async with httpx.AsyncClient(timeout=poll_timeout + 20) as client:
+    async with httpx.AsyncClient(timeout=poll_timeout + 20, verify=verify_option()) as client:
         while not _stop_event.is_set():
             try:
                 response = await client.get(
-                    f"{API_ROOT}/bot{token}/getUpdates",
+                    f"{api_root}/bot{token}/getUpdates",
                     params={
                         "offset": offset + 1,
                         "timeout": poll_timeout,
@@ -134,14 +162,21 @@ async def _run():
                     logger.warning("Telegram: invalid bot token (401) - polling stopped")
                     return
                 if response.status_code != 200:
-                    logger.warning("Telegram: getUpdates HTTP %s", response.status_code)
+                    if "json" not in response.headers.get("content-type", ""):
+                        logger.warning(
+                            "Telegram: %s answered HTTP %s (proxy block?) - retrying",
+                            response.headers.get("server", "proxy"),
+                            response.status_code,
+                        )
+                    else:
+                        logger.warning("Telegram: getUpdates HTTP %s", response.status_code)
                     await asyncio.sleep(10)
                     continue
 
                 updates = response.json().get("result", [])
                 for update in updates:
                     try:
-                        await _handle_update(client, token, update, allowed)
+                        await _handle_update(client, api_root, token, update, allowed)
                     except Exception:
                         logger.exception("Telegram: failed to handle update %s", update.get("update_id"))
                     offset = max(offset, int(update.get("update_id", 0)))

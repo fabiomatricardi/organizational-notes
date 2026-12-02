@@ -50,8 +50,16 @@ async def telegram_status():
         result["bot"] = {"username": me.get("username"), "name": me.get("first_name")}
         result["ok"] = True
     except Exception as exc:
+        message = str(exc)
+        # This one is common behind a corporate proxy and the raw OpenSSL text
+        # says nothing about the fix, so name the setting.
+        if "CERTIFICATE_VERIFY_FAILED" in message or "certificate verify failed" in message:
+            message += (
+                " -- the proxy certificate is not trusted. In Settings, turn off "
+                "'Verify SSL Certificates', or set a CA bundle path."
+            )
         result["ok"] = False
-        result["error"] = str(exc)
+        result["error"] = message
     return result
 
 

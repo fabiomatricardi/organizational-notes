@@ -2,6 +2,21 @@
 
 All notable changes to this project. Dates are local (KST).
 
+## [1.4.7] — 2026-12-02
+
+### Added
+- **`telegram.api_root`** — the Bot API base URL is configurable, defaulting to `https://api.telegram.org`. Settings → Telegram Capture has a *Bot API root (optional)* field for it. This is the escape hatch when a corporate web filter blocks the hostname.
+- **`tools/telegram-proxy/`** — a Cloudflare Worker that forwards only `/bot...` and `/file/bot...` paths to Telegram, guarded by a `PROXY_SECRET`, with dashboard and wrangler deployment steps. Free plan is enough for long polling (~3 500 requests/day).
+- The Telegram test now says when a proxy returned HTML instead of Telegram's JSON, naming the server (`Zscaler/6.2`, for example), rather than a bare `403`.
+
+### Fixed
+- **The Telegram client now honours the SSL setting.** `llm.verify_ssl` was only read by `llm_service.py`; the Telegram poller and the *Test bot* button built their own `httpx` clients with verification always on, so behind a corporate SSL-inspection proxy the test failed with `[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate` while the LLM calls worked. Both now take their `verify=` value from `backend/services/tls.py`, which reads the same setting.
+- The Telegram test appends a hint to that specific error, naming the setting to change, instead of showing only the OpenSSL text.
+
+### Changed
+- Settings → LLM Configuration → **SSL Settings** is now labelled *(LLM and Telegram)*, and the Telegram card says that verification follows it.
+- Docs: `docs/07-telegram-setup.md` troubleshooting row for the certificate error; `docs/08-operations.md` notes that `llm.verify_ssl` / `llm.ca_bundle` apply to all outbound calls.
+
 ## [1.4.6] — 2026-11-30
 
 ### Changed

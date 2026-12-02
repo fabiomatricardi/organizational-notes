@@ -137,13 +137,14 @@ One caveat: `run-dev.bat` starts the backend **without auto-reload**. After edit
 |---|---|
 | `app.port` | HTTP port |
 | `llm.primary` / `llm.fallback` | OpenAI-compatible endpoints (`base_url`, `api_key`, `model`, `timeout`, `max_tokens`, `enabled`) |
-| `llm.verify_ssl`, `llm.ca_bundle` | corporate TLS inspection: `false`, or point at the corporate CA |
+| `llm.verify_ssl`, `llm.ca_bundle` | corporate TLS inspection, applied to **all** outbound calls (LLM and Telegram): `false`, or point at the corporate CA |
 | `llm.analysis.weekly_report_day` | informational |
 | `chat.top_k` | BM25 results sent as context |
 | `telegram.enabled` | start the poller |
 | `telegram.bot_token` | BotFather token |
 | `telegram.allowed_chat_ids` | list of chat ids; empty = accept any (single user) |
 | `telegram.poll_timeout` | long-poll seconds (25 is fine) |
+| `telegram.api_root` | empty = `https://api.telegram.org`; a Worker proxy base URL when the corporate filter blocks that hostname (`tools/telegram-proxy/`) |
 
 The Settings UI writes the same file; editing it by hand is fine, but restart after changes to `app.port` or `telegram`.
 
@@ -231,7 +232,7 @@ python tools\encrypt.py data\personal_log.db viewer\data\log.enc
 |---|---|---|
 | Browser opens a blank page | `personallog.log`; is `frontend/dist` present? | `npm.cmd run build --prefix frontend` |
 | Port not the configured one | log line "port unavailable" | free the port or change `app.port` |
-| `SSL: CERTIFICATE_VERIFY_FAILED` on reports | corporate inspection | `llm.verify_ssl=false` or set `ca_bundle` |
+| `SSL: CERTIFICATE_VERIFY_FAILED` on reports or the Telegram test | corporate inspection | turn off *Verify SSL Certificates*, or set `ca_bundle` |
 | Reports fail with 401/429 | key/quota | test in Settings, swap primary/fallback |
 | Inbox empty | Settings → Telegram → *Test bot* | token, `enabled`, restart |
 | `database is locked` | two app instances | close both; one process only |

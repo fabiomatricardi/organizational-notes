@@ -119,7 +119,7 @@ backend/              FastAPI + SQLite (routers, services, schema, Telegram poll
 frontend/             Vue 3 + Vite (views, API client, styles)
 data/                 runtime data: personal_log.db, backups/, conversations/, inbox/ (gitignored)
 templates/            printable A4 sheets (html + pdf, plus the weekly pack)
-tools/                print renderer, weekly pack builder, CSS, Excel back-fill, publish (encrypt.py + publish.ps1)
+tools/                print renderer, weekly pack builder, CSS, Excel back-fill, publish (encrypt.py + publish.ps1), Telegram proxy worker
 video/                the tutorial video: Remotion source, out/ gitignored
 viewer/               the public password-protected copy, deployed to GitHub Pages
 .github/workflows/    pages.yml — deploys viewer/ on push

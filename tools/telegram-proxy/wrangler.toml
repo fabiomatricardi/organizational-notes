@@ -1,0 +1,12 @@
+# Deploy from this folder:
+#   npx wrangler deploy
+#   npx wrangler secret put PROXY_SECRET
+#
+# Or ignore this file and paste worker.js into the Cloudflare dashboard.
+# The secret is set separately, never committed.
+
+name = "telegram-bot-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+
+# The free plan is enough: long polling costs about 3 500 requests a day.

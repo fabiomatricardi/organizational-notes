@@ -51,6 +51,7 @@
     "enabled": false,
     "bot_token": "",
     "allowed_chat_ids": [],
-    "poll_timeout": 25
+    "poll_timeout": 25,
+    "api_root": ""
   }
 }

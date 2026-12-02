@@ -61,7 +61,10 @@ DEFAULTS = {
         "enabled": False,
         "bot_token": "",
         "allowed_chat_ids": [],
-        "poll_timeout": 25
+        "poll_timeout": 25,
+        # Empty = https://api.telegram.org. Set it to a proxy base URL when the
+        # corporate web filter blocks the Bot API (see tools/telegram-proxy/).
+        "api_root": ""
     }
 }
 

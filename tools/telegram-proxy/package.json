@@ -1,0 +1,5 @@
+{
+  "name": "telegram-bot-proxy",
+  "private": true,
+  "type": "module"
+}

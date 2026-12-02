@@ -73,8 +73,40 @@ Send the whiteboard photo **with a caption** — the caption becomes the line, t
 | Messages from a second chat ignored | `allowed_chat_ids` is set and does not include it |
 | Inbox shows the item, photo missing | file was cleaned from `data/inbox/` |
 | Works in web but not phone | phone has no data/roaming; it is still Telegram's problem, not the app's |
+| *Test bot* shows `CERTIFICATE_VERIFY_FAILED` | the corporate proxy re-signs certificates | Settings → LLM Configuration → **SSL Settings**, untick *Verify SSL Certificates* (or set the CA bundle path), save, test again |
+| *Test bot* shows HTTP **403** from a proxy such as `Zscaler/6.2` | the web filter blocks `api.telegram.org` (it is often categorised as malicious) | set **Bot API root** to the Worker proxy below, or ask IT to allow the hostname |
 
 Log file: `C:\myAI\fabio-notes\better_noteTaking\personallog.log`.
+
+## If the corporate network blocks Telegram
+
+Some web filters answer **403** for `api.telegram.org` with their own HTML page,
+while `web.telegram.org` still opens in a browser. The *Test bot* message names
+the proxy in that case:
+
+```
+Zscaler/6.2 answered HTTP 403 for https://api.telegram.org instead of Telegram
+-- the corporate proxy is probably blocking it
+```
+
+Two ways out, in order of preference:
+
+1. **Ask IT to allow `api.telegram.org`.** One allowlist entry, no moving parts.
+2. **Run the proxy.** [`tools/telegram-proxy/`](../tools/telegram-proxy/README.md)
+   is a small Cloudflare Worker; the free plan covers the ~3 500 requests a day
+   that polling needs. Deploy it from the dashboard (or `npx wrangler deploy`),
+   set a `PROXY_SECRET`, then paste the base URL
+
+   ```
+   https://telegram-bot-proxy.<your-subdomain>.workers.dev/p/<secret>
+   ```
+
+   into **Settings → Telegram Capture → Bot API root**, save, *Test bot*.
+
+The Worker forwards only `/bot...` and `/file/bot...` paths, so it is not an
+open proxy, and without the secret every request is refused. It does see the
+bot token, because Telegram carries it in the URL path — the Worker is in your
+own Cloudflare account and stores nothing.
 
 ## Confidentiality
 

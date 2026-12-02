@@ -14,7 +14,7 @@ const settings = ref({
   ui: { theme: 'dark', sidebar_collapsed: false, date_format: 'YYYY-MM-DD HH:mm', items_per_page: 25 },
   import: { excel_path: '', last_import_date: null, auto_import_on_start: false },
   chat: { top_k: 10 },
-  telegram: { enabled: false, bot_token: '', allowed_chat_ids: [], poll_timeout: 25 }
+  telegram: { enabled: false, bot_token: '', allowed_chat_ids: [], poll_timeout: 25, api_root: '' }
 })
 const dbInfo = ref(null)
 const loading = ref(false)
@@ -39,7 +39,7 @@ const DEFAULT_SETTINGS = {
   ui: { theme: 'dark', sidebar_collapsed: false, date_format: 'YYYY-MM-DD HH:mm', items_per_page: 25 },
   import: { excel_path: '', last_import_date: null, auto_import_on_start: false },
   chat: { top_k: 10 },
-  telegram: { enabled: false, bot_token: '', allowed_chat_ids: [], poll_timeout: 25 }
+  telegram: { enabled: false, bot_token: '', allowed_chat_ids: [], poll_timeout: 25, api_root: '' }
 }
 
 onMounted(async () => {
@@ -283,6 +283,9 @@ const handleShutdown = async () => {
         <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
           Create a bot with @BotFather in Telegram, then paste the token. Requires a restart.
         </small>
+        <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
+          HTTPS verification follows the SSL Settings under LLM Configuration, below.
+        </small>
       </div>
 
       <div class="form-group">
@@ -290,6 +293,15 @@ const handleShutdown = async () => {
         <input v-model="chatIdsText" class="form-input" placeholder="123456789" />
         <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
           Comma separated. Leave empty to accept any chat (single-user app).
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Bot API root (optional)</label>
+        <input v-model="settings.telegram.api_root" class="form-input" placeholder="https://api.telegram.org" />
+        <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
+          Leave empty for the real Telegram. Set it to your Worker URL if the corporate filter
+          blocks api.telegram.org (see docs/07-telegram-setup.md). Save, then test.
         </small>
       </div>
 
@@ -336,14 +348,14 @@ const handleShutdown = async () => {
         <input v-model="settings.llm.fallback.model" class="form-input" />
       </div>
 
-      <h4 style="margin: 20px 0 12px; color: var(--text-secondary)">SSL Settings</h4>
+      <h4 style="margin: 20px 0 12px; color: var(--text-secondary)">SSL Settings (LLM and Telegram)</h4>
       <div class="form-group">
         <label class="form-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
           <input type="checkbox" v-model="settings.llm.verify_ssl" style="width: 16px; height: 16px;" />
           Verify SSL Certificates
         </label>
         <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
-          Disable if behind corporate firewall with SSL inspection
+          Applies to every outbound request. Disable if behind a corporate firewall with SSL inspection
         </small>
       </div>
       <div v-if="settings.llm.verify_ssl" class="form-group">
